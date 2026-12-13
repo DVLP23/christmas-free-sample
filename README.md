@@ -9,6 +9,10 @@ no sign-in, so anyone with the link can try it.
 ## What the sample allows
 - Roulette: 3 spins. Charades: one game with 3 words per category.
   Trivia: 3 questions. Gift game: 3 instructions.
+- Christmas Photo Booth demo (photo-booth.html): the full Photo Booth, limited to 3 photos
+  per device. After the 3rd photo, the camera and upload buttons show a "Get the full version"
+  box; the photos already made can still be saved, shared and played as a slideshow.
+  The borders it uses are in the frames folder, so upload that folder too.
 - Each game locks after it's played once on a device. Awards, Photo list and
   Winners tally are shown locked.
 - Only the sample content is in these files, so there is nothing hidden to unlock.
@@ -19,14 +23,13 @@ The first visit shows the sample Terms and Conditions. When someone accepts,
 `netlify/functions/sample-terms.mjs` emails you their name, email, the date,
 the terms version and the full terms text. Only you get these emails.
 
-1. Make an account at resend.com, then Domains > Add domain and verify a
-   domain you own (Resend can't send from a Yahoo or Gmail address).
-2. API Keys > Create API key (sending access).
-3. In Netlify: Site configuration > Environment variables, add:
-   - `RESEND_API_KEY`: the key from Resend
-   - `TERMS_FROM_EMAIL`: a sender on your verified domain, e.g. `Holiday Games <terms@yourgames.com>`
-   - `OWNER_EMAIL`: your own address
-4. Redeploy, then accept the terms once yourself to test.
+It sends from your Gmail account, the same way as the game sites.
+1. In Netlify: Project configuration > Environment variables, add (scope: Functions):
+   - `GMAIL_USER`: your Gmail address, e.g. dcenoinnovations@gmail.com
+   - `GMAIL_APP_PASSWORD`: your Google app password (tick "Contains secret values")
+   - `OWNER_EMAIL`: the address that receives the acceptances
+2. (Optional, instead of Gmail: `RESEND_API_KEY` and `TERMS_FROM_EMAIL` from resend.com.)
+3. Redeploy, then accept the terms once yourself to test.
 
 ## Send a message button
 The sample page, the bottom banner and every locked game have a **Send a message**

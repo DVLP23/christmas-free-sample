@@ -46,7 +46,7 @@ tr.terms td.ev{color:#1d6b48}tr.msgr td.ev{color:#c4202f}
  <div class="stats" id="stats"></div>
  <div class="tools">
   <label>Search<input id="q" placeholder="Name, email, city, edition…"></label>
-  <label>Event<select id="ev"><option value="">All events</option><option>visit</option><option>terms accepted</option><option>message sent</option><option>game finished</option></select></label>
+  <label>Event<select id="ev"><option value="">All events</option><option>visit</option><option>terms accepted</option><option>message sent</option><option>game finished</option><option>photo made</option></select></label>
   <button class="ghost" id="refresh" type="button">Refresh</button>
   <button class="ghost" id="csv" type="button">Download CSV</button>
   <button class="ghost" id="lock" type="button">Lock</button>
@@ -69,7 +69,7 @@ async function load(){$("tmsg").textContent="Loading…";
 function view(){const q=$("q").value.trim().toLowerCase(),ev=$("ev").value;return ALL.filter(e=>(!ev||e.event===ev)&&(!q||[e.page,e.name,e.email,e.city,e.region,e.country,e.detail,e.visitor,e.ip].join(" ").toLowerCase().includes(q)))}
 function render(){
  const vis=new Set(ALL.map(e=>e.visitor).filter(Boolean)),emails=new Set(ALL.filter(e=>e.event==="terms accepted").map(e=>e.email.toLowerCase())),cnt=k=>ALL.filter(e=>e.event===k).length,day=Date.now()-864e5;
- $("stats").innerHTML=[["Visitors (devices)",vis.size],["Visits",cnt("visit")],["Visits, last 24 hours",ALL.filter(e=>e.event==="visit"&&Date.parse(e.at)>day).length],["Accepted terms",emails.size],["Messages",cnt("message sent")],["Games finished",cnt("game finished")]].map(([l,n])=>`<div class="stat"><b>${n}</b>${esc(l)}</div>`).join("");
+ $("stats").innerHTML=[["Visitors (devices)",vis.size],["Visits",cnt("visit")],["Visits, last 24 hours",ALL.filter(e=>e.event==="visit"&&Date.parse(e.at)>day).length],["Accepted terms",emails.size],["Messages",cnt("message sent")],["Games finished",cnt("game finished")],["Demo photos made",cnt("photo made")]].map(([l,n])=>`<div class="stat"><b>${n}</b>${esc(l)}</div>`).join("");
  const v=view();
  $("rows").innerHTML=v.length?v.map(e=>`<tr class="${e.event==="terms accepted"?"terms":e.event==="message sent"?"msgr":""}"><td>${esc(new Date(e.at).toLocaleString())}</td><td class="ev">${esc(e.event)}</td><td>${esc(e.page)}</td><td>${esc(e.name)}</td><td>${e.email?`<a href="mailto:${esc(e.email)}">${esc(e.email)}</a>`:""}</td><td>${esc(e.detail)}</td><td>${esc([e.city,e.region,e.country].filter(Boolean).join(", "))}</td><td>${esc(e.ip)}</td><td>${esc((e.visitor||"").slice(0,8))}</td><td class="dev">${esc(e.device)}</td></tr>`).join(""):`<tr><td colspan="10" class="empty">No entries${ALL.length?" match the search":" yet"}.</td></tr>`}
 $("go").addEventListener("click",()=>{PW=$("pw").value;if(!PW){$("lmsg").textContent="Enter the password.";return}$("lmsg").textContent="";if($("remember").checked)try{sessionStorage.setItem("adminpw",PW)}catch(e){}load()});
