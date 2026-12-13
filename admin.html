@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<!-- © 2026 rldomondon. All rights reserved. -->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Admin: Visitor log</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#0b2f21;color:#fffaf0;min-height:100vh}
+main{max-width:1200px;margin:auto;padding:24px 16px 40px}
+h1{margin:0 0 4px;font-size:28px}
+.sub{margin:0 0 18px;opacity:.8}
+.card{background:#fffaf0;color:#1b2a22;border-radius:18px;padding:18px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.login{max-width:380px;margin:12vh auto 0;display:flex;flex-direction:column;gap:12px}
+label{display:grid;gap:6px;font-weight:700}
+input,select{font:inherit;padding:10px 12px;border-radius:10px;border:2px solid #d8d2c0;background:#fff;color:#1b2a22}
+button{font:inherit;font-weight:800;border:0;border-radius:10px;padding:10px 16px;background:#c4202f;color:#fffaf0;cursor:pointer}
+button.ghost{background:#eef3ea;color:#1b2a22}
+button:disabled{opacity:.5;cursor:default}
+.msg{min-height:1.2em;margin:0;font-weight:700;color:#8e1220}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:14px}
+.stat{background:#fffaf0;color:#1b2a22;border-radius:14px;padding:12px 14px}
+.stat b{display:block;font-size:28px;color:#c4202f}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-bottom:12px}
+.tools label{color:#fffaf0}
+.wrap{overflow:auto;background:#fffaf0;border-radius:14px}
+table{border-collapse:collapse;width:100%;color:#1b2a22;font-size:14px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid #e6e0cf;vertical-align:top}
+th{position:sticky;top:0;background:#14523a;color:#fffaf0;white-space:nowrap}
+td.ev{font-weight:800;white-space:nowrap}
+td.dev{max-width:260px;font-size:12px;color:#5b6b61}
+tr.terms td.ev{color:#1d6b48}tr.msgr td.ev{color:#c4202f}
+.empty{padding:20px;text-align:center;color:#5b6b61}
+[hidden]{display:none!important}
+</style></head><body><main>
+<section id="login" class="card login" aria-label="Sign in">
+ <h1 style="color:#c4202f">Admin</h1>
+ <p style="margin:0">Enter the admin password to see who has used the free sample.</p>
+ <label>Password<input id="pw" type="password" autocomplete="current-password"></label>
+ <label style="display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" id="remember" style="width:18px;height:18px"> Remember on this device until I close the tab</label>
+ <button id="go" type="button">Open the log</button>
+ <p class="msg" id="lmsg" role="status"></p>
+</section>
+<section id="log" hidden aria-label="Visitor log">
+ <h1>Free sample: visitor log</h1>
+ <p class="sub" id="sub"></p>
+ <div class="stats" id="stats"></div>
+ <div class="tools">
+  <label>Search<input id="q" placeholder="Name, email, city, edition…"></label>
+  <label>Event<select id="ev"><option value="">All events</option><option>visit</option><option>terms accepted</option><option>message sent</option><option>game finished</option></select></label>
+  <button class="ghost" id="refresh" type="button">Refresh</button>
+  <button class="ghost" id="csv" type="button">Download CSV</button>
+  <button class="ghost" id="lock" type="button">Lock</button>
+  <button id="clear" type="button">Clear log</button>
+ </div>
+ <p class="msg" id="tmsg" role="status" style="color:#ffd34d"></p>
+ <div class="wrap"><table><thead><tr><th>When</th><th>Event</th><th>Page</th><th>Name</th><th>Email</th><th>Details</th><th>Location</th><th>IP</th><th>Visitor</th><th>Device</th></tr></thead><tbody id="rows"></tbody></table></div>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id),esc=x=>String(x??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let PW="",ALL=[],clearArm=0;
+try{PW=sessionStorage.getItem("adminpw")||""}catch(e){}
+async function api(method){const r=await fetch("/api/admin-log",{method,headers:{"x-admin-password":PW},cache:"no-store"});const j=await r.json().catch(()=>({error:"Unexpected reply from the server."}));if(!r.ok)throw new Error(j.error||("Error "+r.status));return j}
+async function load(){$("tmsg").textContent="Loading…";
+ try{const j=await api("GET");ALL=j.entries||[];$("login").hidden=true;$("log").hidden=false;
+  $("sub").textContent=`${j.total} entr${j.total===1?"y":"ies"} in the log${j.total>ALL.length?`, showing the newest ${ALL.length}`:""}. Updated ${new Date().toLocaleString()}.`;
+  $("tmsg").textContent="";render()}
+ catch(e){$("tmsg").textContent="";$("login").hidden=false;$("log").hidden=true;$("lmsg").textContent=e.message;PW="";try{sessionStorage.removeItem("adminpw")}catch(_){}}}
+function view(){const q=$("q").value.trim().toLowerCase(),ev=$("ev").value;return ALL.filter(e=>(!ev||e.event===ev)&&(!q||[e.page,e.name,e.email,e.city,e.region,e.country,e.detail,e.visitor,e.ip].join(" ").toLowerCase().includes(q)))}
+function render(){
+ const vis=new Set(ALL.map(e=>e.visitor).filter(Boolean)),emails=new Set(ALL.filter(e=>e.event==="terms accepted").map(e=>e.email.toLowerCase())),cnt=k=>ALL.filter(e=>e.event===k).length,day=Date.now()-864e5;
+ $("stats").innerHTML=[["Visitors (devices)",vis.size],["Visits",cnt("visit")],["Visits, last 24 hours",ALL.filter(e=>e.event==="visit"&&Date.parse(e.at)>day).length],["Accepted terms",emails.size],["Messages",cnt("message sent")],["Games finished",cnt("game finished")]].map(([l,n])=>`<div class="stat"><b>${n}</b>${esc(l)}</div>`).join("");
+ const v=view();
+ $("rows").innerHTML=v.length?v.map(e=>`<tr class="${e.event==="terms accepted"?"terms":e.event==="message sent"?"msgr":""}"><td>${esc(new Date(e.at).toLocaleString())}</td><td class="ev">${esc(e.event)}</td><td>${esc(e.page)}</td><td>${esc(e.name)}</td><td>${e.email?`<a href="mailto:${esc(e.email)}">${esc(e.email)}</a>`:""}</td><td>${esc(e.detail)}</td><td>${esc([e.city,e.region,e.country].filter(Boolean).join(", "))}</td><td>${esc(e.ip)}</td><td>${esc((e.visitor||"").slice(0,8))}</td><td class="dev">${esc(e.device)}</td></tr>`).join(""):`<tr><td colspan="10" class="empty">No entries${ALL.length?" match the search":" yet"}.</td></tr>`}
+$("go").addEventListener("click",()=>{PW=$("pw").value;if(!PW){$("lmsg").textContent="Enter the password.";return}$("lmsg").textContent="";if($("remember").checked)try{sessionStorage.setItem("adminpw",PW)}catch(e){}load()});
+$("pw").addEventListener("keydown",e=>{if(e.key==="Enter")$("go").click()});
+$("q").addEventListener("input",render);$("ev").addEventListener("change",render);$("refresh").addEventListener("click",load);
+$("lock").addEventListener("click",()=>{PW="";ALL=[];try{sessionStorage.removeItem("adminpw")}catch(e){}$("pw").value="";$("log").hidden=true;$("login").hidden=false});
+$("csv").addEventListener("click",()=>{const cols=["at","event","page","name","email","detail","city","region","country","ip","visitor","device"],q=s=>'"'+String(s??"").replace(/"/g,'""')+'"';
+ const csv=[cols.join(",")].concat(view().map(e=>cols.map(c=>q(e[c])).join(","))).join("\r\n"),u=URL.createObjectURL(new Blob([csv],{type:"text/csv"})),a=document.createElement("a");
+ a.href=u;a.download="sample-visitor-log-"+new Date().toISOString().slice(0,10)+".csv";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)});
+$("clear").addEventListener("click",async()=>{if(Date.now()-clearArm>4000){clearArm=Date.now();$("clear").textContent="Tap again to delete everything";setTimeout(()=>$("clear").textContent="Clear log",4000);return}
+ $("clear").disabled=true;try{const j=await api("DELETE");$("tmsg").textContent=`Deleted ${j.cleared} entries.`;await load()}catch(e){$("tmsg").textContent=e.message}$("clear").disabled=false;$("clear").textContent="Clear log"});
+if(PW)load();else $("pw").focus();
+</script>
+</body></html>
